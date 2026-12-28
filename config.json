@@ -1,0 +1,21 @@
+{
+ "outputs": [
+  "LED",
+  "PEACE LED",
+  "NO DEVICE SET"
+ ],
+ "actions": {
+  "snap": [
+   "toggle",
+   0
+  ],
+  "peace": [
+   "hold",
+   1
+  ],
+  "pinch1": [
+   "toggle",
+   2
+  ]
+ }
+}
