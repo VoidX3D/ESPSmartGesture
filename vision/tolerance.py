@@ -73,7 +73,7 @@ def _read(path):
     if not path.exists():
         return []
     try:
-        old = json.loads(path.read_text() or "[]")
+        old = json.loads(path.read_text(encoding="utf-8") or "[]")
     except (json.JSONDecodeError, OSError):
         path.replace(path.with_suffix(path.suffix + ".corrupt"))
         return []
@@ -107,6 +107,6 @@ def save(
         rows = []
     rows.append(record(gesture, points, confidence, raw_label, example))
     tmp = path.with_suffix(path.suffix + ".tmp")
-    tmp.write_text(json.dumps(rows, separators=(",", ":")))
+    tmp.write_text(json.dumps(rows, separators=(",", ":")), encoding="utf-8")
     os.replace(tmp, path)
     return path

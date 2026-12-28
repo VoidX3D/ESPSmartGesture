@@ -1,11 +1,44 @@
 """Coloured terminal output."""
 
 import atexit
+import os
 import sys
 import time
 from pathlib import Path
 
-TTY = sys.stdout.isatty()
+
+def _enable_windows_ansi():
+    """Turn on ANSI colour support in Windows consoles when possible."""
+    if os.name != "nt":
+        return True
+    try:
+        import ctypes
+
+        kernel32 = ctypes.windll.kernel32
+        ok = False
+        for handle_id, stream in ((-11, sys.stdout), (-12, sys.stderr)):
+            if stream is None or not stream.isatty():
+                continue
+            handle = kernel32.GetStdHandle(handle_id)
+            mode = ctypes.c_uint32()
+            if kernel32.GetConsoleMode(handle, ctypes.byref(mode)):
+                enabled = kernel32.SetConsoleMode(handle, mode.value | 0x0004)
+                if handle_id == -11:
+                    ok = bool(enabled)
+        return ok
+    except (AttributeError, OSError):
+        return False
+
+
+for _stream in (sys.stdout, sys.stderr):
+    if _stream is not None and hasattr(_stream, "reconfigure"):
+        try:
+            _stream.reconfigure(encoding="utf-8", errors="replace")
+        except (OSError, ValueError):
+            pass
+
+_ANSI = _enable_windows_ansi()
+TTY = bool(sys.stdout and sys.stdout.isatty()) and _ANSI
 _log = None
 _log_path = None
 _atexit_registered = False

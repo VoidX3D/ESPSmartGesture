@@ -1,19 +1,11 @@
 """GestureGrid. Gestures and outputs are set in config.json."""
 
-import argparse, json, os, sys, time
+import argparse, json, time
 from pathlib import Path
 
-# If started with the system Python, switch to the project's virtual environment.
-_venv_python = Path(__file__).resolve().parent / ".venv/bin/python"
-if _venv_python.exists() and not os.environ.get("GESTUREGRID_VENV"):
-    try:
-        import cv2  # noqa: F401
-    except ModuleNotFoundError:
-        os.environ["GESTUREGRID_VENV"] = "1"
-        os.execv(
-            str(_venv_python),
-            [str(_venv_python), str(Path(__file__).resolve()), *sys.argv[1:]],
-        )
+from bootstrap import ensure_runtime
+
+ensure_runtime(__file__)
 
 import cv2
 import cli, ui
@@ -24,7 +16,7 @@ from vision.engine import Engine
 from vision.recognizer import Recognizer
 from vision.smooth import Smoother
 
-CFG = json.loads((Path(__file__).parent / "config.json").read_text())
+CFG = json.loads((Path(__file__).parent / "config.json").read_text(encoding="utf-8"))
 NAMES, ACTIONS = CFG["outputs"], CFG["actions"]
 
 

@@ -47,10 +47,12 @@ def draw_hand(img, points):
 
 
 def open_window(name):
-    # GUI_NORMAL removes the white toolbar and status bar
-    cv2.namedWindow(
-        name, cv2.WINDOW_NORMAL | cv2.WINDOW_FREERATIO | cv2.WINDOW_GUI_NORMAL
-    )
+    # GUI_NORMAL removes the white toolbar and status bar where supported.
+    flags = cv2.WINDOW_NORMAL | cv2.WINDOW_FREERATIO | cv2.WINDOW_GUI_NORMAL
+    try:
+        cv2.namedWindow(name, flags)
+    except cv2.error:
+        cv2.namedWindow(name, cv2.WINDOW_NORMAL)
     cv2.resizeWindow(name, 960, 540)
 
 
