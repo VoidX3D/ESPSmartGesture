@@ -94,7 +94,7 @@ Nothing leaves your local network: camera frames are processed on the laptop, th
 ```
 
 1. `vision/camera.py` opens the webcam on a background thread and always serves the newest frame.
-2. `vision/recognizer.py` sends a resized frame to MediaPipe and returns the detected hand label, confidence, pixel landmarks, and world landmarks.
+2. `vision/recognizer.py` sends a resized frame to MediaPipe and returns the detected hand label, confidence, pixel landmarks, and world landmarks. If the full frame misses a hand, it retries on the middle half of the frame (a 2× zoom) and stays on the zoomed view while the hand remains in it, which helps at longer distances.
 3. `vision/engine.py` detects snap, pinch, peace, thumb-up/thumb-down, and learned poses using hand geometry and optional model probabilities.
 4. `main.py` applies actions from `config.json`, updates the OpenCV overlay, records verified tolerance data, and updates the CLI log.
 5. `devices/device.py` sends commands to the ESP8266 over HTTP using the `X-Pin` header. Without `--esp`, it updates simulated states locally.
@@ -114,7 +114,7 @@ The default `config.json` maps gestures to channels like this:
 Notes:
 
 - The third output label in the bundled `config.json` is currently `NO DEVICE SET`; the bundled dashboard labels the four channels `LED`, `PEACE LED`, `MOTOR`, and `RED LED`. Edit both `config.json` and the dashboard label list if you want matching names everywhere.
-- `pinch2` is supported by the rule engine. If `pinch2` is present in `actions`, two confirmed pinches fire `pinch2` and a single pinch fires `pinch1` after a 0.6-second timeout. With no `pinch2` entry, a single pinch fires `pinch1` immediately when the pinch is confirmed. Pinch detection requires two matching frames in a row and only re-arms after the hand opens, so single-frame glitches, open palms, fists, and snap-like poses do not fire it.
+- `pinch2` is supported by the rule engine. If `pinch2` is present in `actions`, two confirmed pinches fire `pinch2` and a single pinch fires `pinch1` after a 0.6-second timeout. With no `pinch2` entry, a single pinch fires `pinch1` immediately when the pinch is confirmed. Pinch detection requires two matching frames in a row and only re-arms after the hand opens, so single-frame glitches, open palms, fists, and snap-like poses do not fire it. Pinch tolerances are slightly relaxed for smaller, more distant hands.
 - `thumbup` and `thumbdown` are recognised held poses (about 0.8 seconds) and can be mapped in `config.json`; by default `thumbup` latches the red LED on and `thumbdown` latches it off.
 - If you start the app with `--mic`, a snap event is accepted only within 0.45 seconds of a detected microphone click, provided the optional microphone module is available. Without it, the app still runs and uses the normal visual snap rule.
 - Repeated identical gestures are not locked out by a strict guardrail; the rule engine uses its own timing windows to avoid accidental repeats.
@@ -602,8 +602,9 @@ ESPSmartGesture/
 │   ├── __init__.py
 │   ├── test_cli_errors.py       # clean error output, quiet native logs, failure messages
 │   ├── test_cli_log.py          # CLI log naming and plain-text output tests
-│   ├── test_engine_pinch.py     # pinch debounce, contact timing, re-arm, and pinch2 tests
-│   └── test_platform.py         # Windows/macOS/Linux launcher and camera selection tests
+│   ├── test_engine_pinch.py     # pinch debounce, far-distance tolerance, re-arm, and pinch2 tests
+│   ├── test_platform.py         # Windows/macOS/Linux launcher and camera selection tests
+│   └── test_recognizer_zoom.py  # center-crop zoom fallback, sticky zoom, and landmark mapping tests
 └── data/                        # runtime training, tolerance, and log files
 ```
 
@@ -621,12 +622,12 @@ py run.py test -v            # Windows
 .venv\Scripts\python -m unittest discover -s tests -t . -v            # Windows
 ```
 
-The current suite has 29 tests. It checks pinch debounce and contact timing (open-palm glitches, fists, snap poses, holding, re-arming, dropped hands, and double-pinch handling), per-run CLI log creation, numeric rotation, plain-text log output, clean error messages, quiet native stderr handling, bad-argument and missing-camera/model failures, virtual-environment path selection on POSIX and Windows, launcher argument defaults/PIN handling/explicit ESP addresses, and camera backend and device selection on Linux, macOS, and Windows.
+The current suite has 38 tests. It checks pinch debounce and contact timing (open-palm glitches, fists, snap poses, far-distance pinch tolerances, holding, re-arming, dropped hands, and double-pinch handling), center-crop zoom fallback and landmark mapping in the recognizer, per-run CLI log creation, numeric rotation, plain-text log output, clean error messages, quiet native stderr handling, bad-argument and missing-camera/model failures, virtual-environment path selection on POSIX and Windows, launcher argument defaults/PIN handling/explicit ESP addresses, and camera backend and device selection on Linux, macOS, and Windows.
 
 Also useful after changes:
 
 ```bash
-python3 -m py_compile bootstrap.py run.py main.py train.py cli.py sim_esp.py ui.py tests/test_cli_errors.py tests/test_engine_pinch.py vision/camera.py vision/brain.py vision/engine.py vision/recognizer.py vision/tolerance.py
+python3 -m py_compile bootstrap.py run.py main.py train.py cli.py sim_esp.py ui.py tests/test_cli_errors.py tests/test_engine_pinch.py tests/test_recognizer_zoom.py vision/camera.py vision/brain.py vision/engine.py vision/recognizer.py vision/tolerance.py
 python3 run.py --help
 python3 main.py --help
 python3 train.py --help
@@ -709,7 +710,7 @@ Read the hint on the line below the message. Errors are also saved in the latest
 
 ### Gestures are missed or trigger too easily
 
-- Put your hand fully in frame, roughly arm's length away, with the palm facing the camera.
+- Put your hand fully in frame, roughly arm's length away (or farther back for distance testing — the recognizer retries with a center zoom when the full frame misses), with the palm facing the camera. For the farthest reliable pinch, keep the hand near the center of the frame.
 - Avoid strong backlighting or pointing the camera at a bright window/sky.
 - Keep one hand in view at a time; the main app uses `Recognizer(hands=1)`.
 - Check the bottom-left preview status: `NO HAND` means the recognizer is not seeing a hand; `TRACKING` means it is.
@@ -735,7 +736,7 @@ Delete the relevant runtime files under `data/`:
 ## Performance and Camera Tips
 
 - `vision/camera.py` tries platform-native backends in order: V4L2 on Linux (with `v4l2-ctl` when available to disable dynamic frame-rate lowering), DirectShow then Media Foundation (MSMF) on Windows, and AVFoundation on macOS. It requests MJPG at 1280×720 and 30 FPS and falls back to the default backend if needed.
-- Inference runs on a frame resized to at most 640 pixels wide, then maps landmarks back to the full preview.
+- Inference runs on a frame resized to at most 640 pixels wide, then maps landmarks back to the full preview. When a hand is far away and the full frame misses it, the recognizer retries on the middle half of the frame (effectively 2× zoom); while zoom mode is active it uses one inference per frame, and it falls back to the full frame if the hand leaves the zoomed area.
 - The preview shows the smoothed FPS in the top-right corner; if it is low, close other camera apps and check USB bandwidth.
 - Camera capture runs in its own thread so slow UI drawing does not block frame acquisition.
 - Good, even front lighting improves hand detection more than any software setting. Avoid bright windows or the sun directly behind you.

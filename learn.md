@@ -65,6 +65,8 @@ The laptop flips the picture horizontally so moving your right hand feels like l
 
 **Important size trick:** the webcam can be 1280×720, but the laptop shrinks the picture to about 640 pixels wide before giving it to MediaPipe. Smaller picture = faster thinking.
 
+**Far-away hand trick:** if your hand is small because it is far from the camera and the full picture misses it, the laptop tries again on just the **middle half** of the picture — like a 2× zoom. If it finds the hand there, it keeps using that zoom until the hand leaves the middle area. The hand points are mapped back so the drawing still lines up with the full picture.
+
 ### 4.2 MediaPipe — the hand detector
 
 **MediaPipe** is a pre-made computer-vision tool from Google. We did not train it from scratch. It already knows how to find a hand.
@@ -246,7 +248,7 @@ stateDiagram-v2
 
 ### 7.4 Pinch = the reserved motor control
 
-A pinch is thumb + index finger touching. The app fires when the pinch is confirmed (two matching frames in a row), not when you release. After a pinch, open your hand before pinching again; a single-frame flicker, an open palm, a fist, or a snap pose will not trigger it. In the config it points to channel 2, which is the optional motor output.
+A pinch is thumb + index finger touching. The app fires when the pinch is confirmed (two matching frames in a row), not when you release. After a pinch, open your hand before pinching again; a single-frame flicker, an open palm, a fist, or a snap pose will not trigger it. Pinch tolerances are a little looser for smaller, farther hands, and keeping your hand near the center of the camera view gives the best distance range. In the config it points to channel 2, which is the optional motor output.
 
 Right now **no motor is connected**. So pinching only changes the motor channel on the screen/dashboard. Nothing physical spins. The D5 pin has a 1 kΩ resistor waiting for the future motor stage.
 
@@ -598,7 +600,7 @@ Things that make it slower or less accurate:
 | `main.py`                   | The main loop: camera → recognizer → engine → ESP8266 + screen   |
 | `config.json`               | Gesture → output mapping (the cheat sheet)                       |
 | `vision/camera.py`          | Runs the webcam in a background thread so frames stay fresh      |
-| `vision/recognizer.py`      | Talks to MediaPipe and returns hand points/gestures              |
+| `vision/recognizer.py`      | Talks to MediaPipe, returns hand points/gestures, zooms for far hands |
 | `vision/engine.py`          | The gesture rules: snap, peace, pinch, thumbs, custom poses      |
 | `vision/brain.py`           | Optional tiny model that learns custom poses from saved examples |
 | `vision/tolerance.py`       | Saves confirmed gesture measurements into `data/`                |

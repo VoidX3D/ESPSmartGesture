@@ -12,10 +12,12 @@ All notable changes to GestureGrid are recorded here. This project follows a sim
 - Windows console ANSI colour support and UTF-8 terminal/file encoding, plus guarded OpenCV window flags with a fallback.
 - Platform tests for launcher arguments, virtual-environment paths, and camera backend/device selection.
 - Clean CLI error output (`✖` message plus hint), written to the run log, for bad arguments, camera/model failures, invalid config or training files, failed setup/downloads, and a busy simulator port.
-- `GESTUREGRID_DEBUG=1` opt-in for native MediaPipe/OpenCV/Qt logs and full tracebacks; test coverage in `tests/test_cli_errors.py` (29 tests total).
+- `GESTUREGRID_DEBUG=1` opt-in for native MediaPipe/OpenCV/Qt logs and full tracebacks; test coverage in `tests/test_cli_errors.py` (38 tests total).
 
 ### Fixed
 
+- Distant hands are now recognised more reliably: `vision/recognizer.py` retries a full-frame miss on the middle half of the frame (2× center zoom), stays in zoom mode while the hand is found, falls back to the full frame when it leaves, and maps landmarks back to full-frame coordinates.
+- Pinch contact tolerances are relaxed slightly for smaller/farther hands, while still requiring two matching frames, an extended index, and hand reopening before the next pinch.
 - Pinch detection is now debounced and fires on confirmed thumb–index contact instead of release. Open palms, fists, snap-like poses, and single-frame tracking glitches no longer trigger pinch, and the hand must reopen before another pinch can fire.
 - `pinch2` double-pinch counting now confirms the second pinch on contact, while a single pinch still falls back to `pinch1` after the 0.6-second timeout.
 
