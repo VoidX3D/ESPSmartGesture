@@ -10,7 +10,9 @@ from vision.brain import features
 
 ROOT = Path(__file__).resolve().parents[1]
 FOLDER = ROOT / "data"
-FILES = {"peace": "peace.json", "snap": "snap.json", "pinch": "pinch.json"}
+GESTURES = ("peace", "snap", "pinch")
+FILES = set(GESTURES)
+PER_FILE = 100
 
 
 def measure(p):
@@ -67,6 +69,17 @@ def record(
     return row
 
 
+def _read(path):
+    if not path.exists():
+        return []
+    try:
+        old = json.loads(path.read_text() or "[]")
+    except (json.JSONDecodeError, OSError):
+        path.replace(path.with_suffix(path.suffix + ".corrupt"))
+        return []
+    return old if isinstance(old, list) else [old]
+
+
 def save(
     gesture,
     points,
@@ -75,18 +88,24 @@ def save(
     example=None,
     folder=FOLDER,
 ):
-    """Append a verified gesture record to data/<gesture>.json atomically."""
-    path = Path(folder) / FILES[gesture]
-    rows = []
-    if path.exists():
-        try:
-            old = json.loads(path.read_text() or "[]")
-            rows = old if isinstance(old, list) else [old]
-        except (json.JSONDecodeError, OSError):
-            path.replace(path.with_suffix(path.suffix + ".corrupt"))
-    row = record(gesture, points, confidence, raw_label, example)
-    rows.append(row)
-    path.parent.mkdir(parents=True, exist_ok=True)
+    """Append to data/<gesture>/<gesture>_001.json, rotating every PER_FILE rows."""
+    if gesture not in FILES:
+        raise ValueError(f"Unknown gesture for tolerance data: {gesture}")
+    root = Path(folder) / gesture
+    root.mkdir(parents=True, exist_ok=True)
+    indexes = []
+    for p in root.glob(f"{gesture}_*.json"):
+        tail = p.stem[len(gesture) + 1 :]
+        if tail.isdigit():
+            indexes.append(int(tail))
+    index = max(indexes) if indexes else 1
+    path = root / f"{gesture}_{index:03d}.json"
+    rows = _read(path)
+    if len(rows) >= PER_FILE:
+        index += 1
+        path = root / f"{gesture}_{index:03d}.json"
+        rows = []
+    rows.append(record(gesture, points, confidence, raw_label, example))
     tmp = path.with_suffix(path.suffix + ".tmp")
     tmp.write_text(json.dumps(rows, separators=(",", ":")))
     os.replace(tmp, path)
