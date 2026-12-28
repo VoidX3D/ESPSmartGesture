@@ -5,6 +5,8 @@ from collections import deque
 from pathlib import Path
 import numpy as np
 
+import cli
+
 ROOT = Path(__file__).resolve().parents[1]
 DATA, AUTO, MODEL = (
     ROOT / "data/manual.jsonl",
@@ -35,17 +37,25 @@ def forward(w, x):
 def load_rows(paths):
     rows = []
     for p in paths:
-        if not Path(p).exists():
-            continue
-        text = Path(p).read_text(encoding="utf-8").strip()
-        if not text:
+        path = Path(p)
+        if not path.exists():
             continue
         try:
-            data = json.loads(text)
-        except json.JSONDecodeError:
-            rows.extend(json.loads(l) for l in text.splitlines() if l.strip())
-        else:
-            rows.extend(data if isinstance(data, list) else [data])
+            text = path.read_text(encoding="utf-8").strip()
+            if not text:
+                continue
+            try:
+                data = json.loads(text)
+            except json.JSONDecodeError:
+                rows.extend(json.loads(l) for l in text.splitlines() if l.strip())
+            else:
+                rows.extend(data if isinstance(data, list) else [data])
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError) as error:
+            raise cli.CliError(
+                f"Could not read training data: {path.name}",
+                f"{type(error).__name__}: {error}\n"
+                f"Fix or remove the damaged file: {path}",
+            ) from error
     return rows
 
 
@@ -113,7 +123,17 @@ class Brain:
         self.load()
 
     def load(self):
-        self.w = dict(np.load(self.model)) if Path(self.model).exists() else None
+        if not Path(self.model).exists():
+            self.w = None
+            return
+        try:
+            self.w = dict(np.load(self.model))
+        except Exception as error:
+            raise cli.CliError(
+                "Could not load the personal model.",
+                f"{self.model} may be damaged: {type(error).__name__}: {error}\n"
+                f"Delete that file and retrain with: python run.py train",
+            ) from error
 
     def push(self, p, now):
         if self.buffer and now - self.buffer[-1][0] > 0.3:

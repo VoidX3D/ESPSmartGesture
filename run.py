@@ -15,6 +15,7 @@ import sys
 import urllib.request
 from pathlib import Path
 
+import cli
 from bootstrap import venv_python
 
 ROOT = Path(__file__).resolve().parent
@@ -38,6 +39,7 @@ Examples:
 
 On Windows use "py run.py" or double-click run.bat.
 On macOS/Linux you can also use "bash run.sh" with the same arguments.
+Set GESTUREGRID_DEBUG=1 to show native library logs and full tracebacks.
 """
 
 
@@ -67,22 +69,32 @@ def ensure_venv():
     if python.exists():
         return python
     print(f"Creating virtual environment in {VENV} ...")
-    code = subprocess.call([sys.executable, "-m", "venv", str(VENV)])
+    try:
+        code = subprocess.call([sys.executable, "-m", "venv", str(VENV)])
+    except OSError as error:
+        code = 1
+        reason = str(error)
+    else:
+        reason = "The venv module may be missing."
     if code == 0 and python.exists():
         return python
-    print(
-        "Could not create .venv. On Debian/Ubuntu install python3-venv; "
-        "on Windows reinstall Python with the 'venv' / pip option enabled."
+    cli.error(
+        "Could not create the virtual environment (.venv).",
+        f"{reason}\nOn Debian/Ubuntu install python3-venv; on Windows reinstall "
+        "Python with the 'venv' / pip option enabled.",
     )
     return None
 
 
 def deps_installed(python):
-    code = subprocess.call(
-        [str(python), "-c", "import cv2, mediapipe, numpy"],
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-    )
+    try:
+        code = subprocess.call(
+            [str(python), "-c", "import cv2, mediapipe, numpy"],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+    except OSError:
+        return False
     return code == 0
 
 
@@ -90,20 +102,28 @@ def ensure_deps(python):
     if deps_installed(python):
         return True
     print("Installing Python dependencies from requirements.txt ...")
-    code = subprocess.call(
-        [
-            str(python),
-            "-m",
-            "pip",
-            "install",
-            "--disable-pip-version-check",
-            "-r",
-            str(REQUIREMENTS),
-        ]
-    )
+    try:
+        code = subprocess.call(
+            [
+                str(python),
+                "-m",
+                "pip",
+                "install",
+                "--disable-pip-version-check",
+                "-r",
+                str(REQUIREMENTS),
+            ]
+        )
+    except OSError as error:
+        code = 1
+        reason = str(error)
+    else:
+        reason = "pip returned an error."
     if code != 0:
-        print(
-            "Dependency installation failed. Check your internet connection and Python version."
+        cli.error(
+            "Could not install the Python dependencies.",
+            f"{reason}\nCheck your internet connection and Python version, "
+            "then run: python run.py setup",
         )
         return False
     return True
@@ -123,7 +143,10 @@ def ensure_model():
             temp.unlink()
         except OSError:
             pass
-        print(f"Could not download the model: {error}")
+        cli.error(
+            "Could not download the gesture model.",
+            f"{error}\nCheck your internet connection, then run: python run.py setup",
+        )
         return False
     return True
 
@@ -146,6 +169,12 @@ def launch(script, args=(), python=None):
         return subprocess.call(command, cwd=str(ROOT))
     except KeyboardInterrupt:
         return 130
+    except OSError as error:
+        cli.error(
+            f"Could not start {script}.",
+            f"{error}\nRun `python run.py setup` to repair the environment.",
+        )
+        return 1
 
 
 def main(argv=None):
@@ -154,9 +183,15 @@ def main(argv=None):
         print(HELP)
         return 0
     if args and args[0] == "setup":
+        if len(args) > 1:
+            cli.error(
+                f"Unexpected argument for setup: {args[1]}",
+                "Usage: python run.py setup",
+            )
+            return 2
         if ensure_ready() is None:
             return 1
-        print("Setup done.")
+        print("Setup complete. Start the app with: python run.py 2468")
         return 0
     if args and args[0] == "train":
         python = ensure_ready()

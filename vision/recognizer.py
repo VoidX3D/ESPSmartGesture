@@ -1,9 +1,13 @@
 import time
 from pathlib import Path
-import cv2
-import mediapipe as mp
-from mediapipe.tasks import python
-from mediapipe.tasks.python import vision
+
+import cli
+
+with cli.quiet_native():
+    import cv2
+    import mediapipe as mp
+    from mediapipe.tasks import python
+    from mediapipe.tasks.python import vision
 
 MODEL = Path(__file__).resolve().parents[1] / "models" / "gesture_recognizer.task"
 
@@ -11,17 +15,31 @@ MODEL = Path(__file__).resolve().parents[1] / "models" / "gesture_recognizer.tas
 class Recognizer:
     def __init__(self, hands=2):
         if not MODEL.exists():
-            raise SystemExit(f"Model not found: {MODEL} (see README)")
-        self.model = vision.GestureRecognizer.create_from_options(
-            vision.GestureRecognizerOptions(
-                base_options=python.BaseOptions(model_asset_buffer=MODEL.read_bytes()),
-                running_mode=vision.RunningMode.VIDEO,
-                num_hands=hands,
-                min_hand_detection_confidence=0.35,
-                min_hand_presence_confidence=0.35,
-                min_tracking_confidence=0.35,
+            raise cli.CliError(
+                "Gesture model not found.",
+                f"Expected it at: {MODEL}\n"
+                "Run `python run.py setup` to download the model.",
             )
-        )
+        try:
+            with cli.quiet_native():
+                self.model = vision.GestureRecognizer.create_from_options(
+                    vision.GestureRecognizerOptions(
+                        base_options=python.BaseOptions(
+                            model_asset_buffer=MODEL.read_bytes()
+                        ),
+                        running_mode=vision.RunningMode.VIDEO,
+                        num_hands=hands,
+                        min_hand_detection_confidence=0.35,
+                        min_hand_presence_confidence=0.35,
+                        min_tracking_confidence=0.35,
+                    )
+                )
+        except Exception as error:
+            raise cli.CliError(
+                "Could not load the hand-tracking model.",
+                f"{type(error).__name__}: {error}\n"
+                "Run `python run.py setup` to reinstall dependencies or download the model again.",
+            ) from error
         self.start, self.last = time.monotonic(), -1
 
     def read(self, frame):

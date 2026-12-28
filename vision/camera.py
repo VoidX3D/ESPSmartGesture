@@ -7,6 +7,7 @@ import subprocess
 import sys
 import threading
 import time
+import cli
 import cv2
 
 
@@ -51,11 +52,14 @@ class Camera:
     def __init__(self, index=0):
         self.index, self.fps, self.frame, self.stamp = index, 0.0, None, 0.0
         self.wanted = False
-        self.cap, self.running = self._open(), True
+        with cli.quiet_native():
+            self.cap = self._open()
+        self.running = True
         if self.cap is None:
-            raise SystemExit(
-                f"Cannot open camera {index}. Close other camera apps, "
-                "check camera permission, or try --camera 1."
+            raise cli.CliError(
+                f"Cannot open camera {index}.",
+                "Close other apps using the camera, check camera permission, "
+                "or try another camera with `--camera 1`.",
             )
         self.size = (int(self.cap.get(3)), int(self.cap.get(4)))
         self.locked = self._steady_rate()
