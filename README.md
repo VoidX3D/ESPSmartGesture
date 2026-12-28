@@ -12,8 +12,11 @@ Nothing leaves your local network: camera frames are processed on the laptop, th
 
 ![GestureGrid wiring diagram](wiring.png)
 
+**New here or preparing for a demo?** Read [learn.md](learn.md) — a friendly, diagram-filled guide with a glossary, demo script, and teacher Q&A.
+
 ## Table of Contents
 
+- [Simple Learn Guide](learn.md)
 - [Features](#features)
 - [How It Works](#how-it-works)
 - [Gestures and Default Actions](#gestures-and-default-actions)

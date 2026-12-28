@@ -10,6 +10,7 @@ All notable changes to GestureGrid are recorded here. This project follows a sim
 - Per-run plain-text CLI logs in `data/log/run_001.log`, `run_002.log`, and so on, including the startup banner, status lines, and timestamped gesture events.
 - Unit tests for CLI log numbering and plain-text output.
 - Project documentation: expanded README, MIT `LICENSE`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, and this changelog.
+- Simple presentation guide in `learn.md` with diagrams, gesture timelines, wiring figure, glossary, demo script, and teacher Q&A.
 
 ### Changed
 
