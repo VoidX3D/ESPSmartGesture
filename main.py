@@ -18,7 +18,7 @@ if _venv_python.exists() and not os.environ.get("GESTUREGRID_VENV"):
 import cv2
 import cli, ui
 from devices.device import Board
-from vision import brain as B
+from vision import brain as B, tolerance as T
 from vision.camera import Camera
 from vision.engine import Engine
 from vision.recognizer import Recognizer
@@ -99,7 +99,19 @@ def main():
                     now + 1.5,
                 )
                 cli.event(note)
-                row = brain.example("pinch" if e.startswith("pinch") else e)
+                gesture = "pinch" if e.startswith("pinch") else e
+                row = brain.example(gesture)
+                if gesture in T.FILES and world is not None:
+                    try:
+                        T.save(
+                            gesture,
+                            world,
+                            confidence=hands[0][1] if hands else None,
+                            raw_label=hands[0][0] if hands else None,
+                            example=row,
+                        )
+                    except OSError as err:
+                        cli.event(f"DATA SAVE ERROR  {err}")
                 if row and manual and not e.startswith("thumb"):
                     B.save(row, B.AUTO, keep=400)
             if manual and hands and not events and not engine.held and now - idle > 15:

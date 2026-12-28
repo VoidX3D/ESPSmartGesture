@@ -24,7 +24,20 @@ def forward(w, x):
     return h, z / z.sum(1, keepdims=True)
 
 def load_rows(paths):
-    return [json.loads(l) for p in paths if Path(p).exists() for l in Path(p).read_text().splitlines()]
+    rows = []
+    for p in paths:
+        if not Path(p).exists():
+            continue
+        text = Path(p).read_text().strip()
+        if not text:
+            continue
+        try:
+            data = json.loads(text)
+        except json.JSONDecodeError:
+            rows.extend(json.loads(l) for l in text.splitlines() if l.strip())
+        else:
+            rows.extend(data if isinstance(data, list) else [data])
+    return rows
 
 def train(paths=(DATA, AUTO), model=MODEL):
     rows = load_rows(paths)

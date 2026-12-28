@@ -37,5 +37,14 @@ Rules work immediately. Training adds your own model on top.
 **Auto-training:** once you have your own examples, confirmed gestures are saved to data/auto.jsonl
 (newest 400) and the model retrains at the next start. It can learn mistakes: press X, or delete data/auto.jsonl.
 
+**Verified tolerance data:** every confirmed snap, peace and pinch is also saved to
+`data/snap.json`, `data/peace.json` and `data/pinch.json`. Each entry stores the rule
+measurements (`gap`, `index`, `land`, `spread`, palm `size`, finger `reach`), the
+confidence, the raw MediaPipe label, and the 0.8 s feature window (`t`, `f`) used by
+the trainer. Train from these files plus your own "other" examples with
+`python3 train.py --files data/manual.jsonl data/snap.json data/peace.json data/pinch.json`
+(15+ `other` and 15+ of each gesture are needed). Delete a file if you want to clear
+bad examples.
+
 **Reusing it as a base:** share data/manual.jsonl files and run `python3 train.py --files a.jsonl b.jsonl`.
 The result is models/custom.npz. This is a small classifier on top of MediaPipe's pretrained hand model.
