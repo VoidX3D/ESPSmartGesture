@@ -153,7 +153,7 @@ The page shows the four outputs and lets you turn them on/off without doing a ge
 | --------------- | --------------------------------------------------- | ---------------------------------------------------------------------- | ---------- |
 | **Snap**        | Quick thumb + middle finger snap                    | Toggles the main LED on/off                                            | D1         |
 | **Peace**       | Hold index + middle fingers up, other two down      | PEACE LED stays on while you hold it; turns off when you drop the pose | D2         |
-| **Pinch**       | Touch thumb and index finger together, then release | Toggles the motor output — **placeholder for now**                     | D5         |
+| **Pinch**       | Touch thumb and index finger together and hold briefly | Toggles the motor output — **placeholder for now**                  | D5         |
 | **Thumbs up**   | Hold thumbs-up for about 0.8 seconds                | Red LED turns ON and **stays on**                                      | D6         |
 | **Thumbs down** | Hold thumbs-down for about 0.8 seconds              | Red LED turns OFF and **stays off**                                    | D6         |
 
@@ -246,7 +246,7 @@ stateDiagram-v2
 
 ### 7.4 Pinch = the reserved motor control
 
-A pinch is thumb + index finger touching, then releasing. In the config it points to channel 2, which is the optional motor output.
+A pinch is thumb + index finger touching. The app fires when the pinch is confirmed (two matching frames in a row), not when you release. After a pinch, open your hand before pinching again; a single-frame flicker, an open palm, a fist, or a snap pose will not trigger it. In the config it points to channel 2, which is the optional motor output.
 
 Right now **no motor is connected**. So pinching only changes the motor channel on the screen/dashboard. Nothing physical spins. The D5 pin has a 1 kΩ resistor waiting for the future motor stage.
 

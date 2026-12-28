@@ -107,14 +107,14 @@ The default `config.json` maps gestures to channels like this:
 | ----------- | ------ | ------- | ------------ | -------------------------------------------------------------------------------------------------------------------- |
 | `snap`      | toggle | 0       | LED          | Thumb and middle finger make a quick snap motion.                                                                    |
 | `peace`     | hold   | 1       | PEACE LED    | Index and middle fingers extended while ring and pinky are folded. Stays on while held, releases when the pose ends. |
-| `pinch1`    | toggle | 2       | Motor output | One thumb–index pinch.                                                                                               |
+| `pinch1`    | toggle | 2       | Motor output | One thumb–index pinch; fires when the pinch is confirmed, not on release.                                            |
 | `thumbup`   | on     | 3       | RED LED      | Hold a thumbs-up for about 0.8 seconds; the red LED turns on and stays on.                                           |
 | `thumbdown` | off    | 3       | RED LED      | Hold a thumbs-down for about 0.8 seconds; the red LED turns off and stays off.                                       |
 
 Notes:
 
 - The third output label in the bundled `config.json` is currently `NO DEVICE SET`; the bundled dashboard labels the four channels `LED`, `PEACE LED`, `MOTOR`, and `RED LED`. Edit both `config.json` and the dashboard label list if you want matching names everywhere.
-- `pinch2` is supported by the rule engine. If `pinch2` is present in `actions`, two pinches fire `pinch2` and a single pinch fires `pinch1` after a short 0.6-second timeout. With no `pinch2` entry, a single pinch fires `pinch1` immediately on release.
+- `pinch2` is supported by the rule engine. If `pinch2` is present in `actions`, two confirmed pinches fire `pinch2` and a single pinch fires `pinch1` after a 0.6-second timeout. With no `pinch2` entry, a single pinch fires `pinch1` immediately when the pinch is confirmed. Pinch detection requires two matching frames in a row and only re-arms after the hand opens, so single-frame glitches, open palms, fists, and snap-like poses do not fire it.
 - `thumbup` and `thumbdown` are recognised held poses (about 0.8 seconds) and can be mapped in `config.json`; by default `thumbup` latches the red LED on and `thumbdown` latches it off.
 - If you start the app with `--mic`, a snap event is accepted only within 0.45 seconds of a detected microphone click, provided the optional microphone module is available. Without it, the app still runs and uses the normal visual snap rule.
 - Repeated identical gestures are not locked out by a strict guardrail; the rule engine uses its own timing windows to avoid accidental repeats.
@@ -602,6 +602,7 @@ ESPSmartGesture/
 │   ├── __init__.py
 │   ├── test_cli_errors.py       # clean error output, quiet native logs, failure messages
 │   ├── test_cli_log.py          # CLI log naming and plain-text output tests
+│   ├── test_engine_pinch.py     # pinch debounce, contact timing, re-arm, and pinch2 tests
 │   └── test_platform.py         # Windows/macOS/Linux launcher and camera selection tests
 └── data/                        # runtime training, tolerance, and log files
 ```
@@ -620,12 +621,12 @@ py run.py test -v            # Windows
 .venv\Scripts\python -m unittest discover -s tests -t . -v            # Windows
 ```
 
-The current suite has 20 tests. It checks per-run CLI log creation, numeric rotation, plain-text log output, clean error messages, quiet native stderr handling, bad-argument and missing-camera/model failures, virtual-environment path selection on POSIX and Windows, launcher argument defaults/PIN handling/explicit ESP addresses, and camera backend and device selection on Linux, macOS, and Windows.
+The current suite has 29 tests. It checks pinch debounce and contact timing (open-palm glitches, fists, snap poses, holding, re-arming, dropped hands, and double-pinch handling), per-run CLI log creation, numeric rotation, plain-text log output, clean error messages, quiet native stderr handling, bad-argument and missing-camera/model failures, virtual-environment path selection on POSIX and Windows, launcher argument defaults/PIN handling/explicit ESP addresses, and camera backend and device selection on Linux, macOS, and Windows.
 
 Also useful after changes:
 
 ```bash
-python3 -m py_compile bootstrap.py run.py main.py train.py cli.py sim_esp.py ui.py tests/test_cli_errors.py vision/camera.py vision/brain.py vision/recognizer.py vision/tolerance.py
+python3 -m py_compile bootstrap.py run.py main.py train.py cli.py sim_esp.py ui.py tests/test_cli_errors.py tests/test_engine_pinch.py vision/camera.py vision/brain.py vision/engine.py vision/recognizer.py vision/tolerance.py
 python3 run.py --help
 python3 main.py --help
 python3 train.py --help

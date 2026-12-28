@@ -55,7 +55,7 @@ py run.py test -v                                # Windows
 python3 -m py_compile bootstrap.py run.py main.py train.py cli.py ui.py
 ```
 
-If you change files under `vision/`, include them in the `py_compile` list too. When testing on Windows or macOS, mention the OS, camera backend used, and Python version in your pull request.
+If you change files under `vision/`, include them in the `py_compile` list too. Gesture-rule changes should come with focused tests; see `tests/test_engine_pinch.py` for synthetic hand-landmark examples. When testing on Windows or macOS, mention the OS, camera backend used, and Python version in your pull request.
 
 For firmware changes, open `firmware/gesturegrid_esp/gesturegrid_esp.ino` in the Arduino IDE with the ESP8266 board package installed and select **NodeMCU 1.0 (ESP-12E Module)**. With Arduino CLI:
 
