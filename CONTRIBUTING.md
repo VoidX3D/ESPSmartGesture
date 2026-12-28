@@ -82,7 +82,7 @@ Flash only to a board you own. Never run motor power through a GPIO pin.
 ## Tests and checks
 
 - Run the full unittest suite before opening a pull request.
-- Add or update tests when changing CLI logging, tolerance storage, gesture decoding, training helpers, launcher argument parsing, platform path/camera selection, or other testable logic.
+- Add or update tests when changing CLI logging or error output, tolerance storage, gesture decoding, training helpers, launcher argument parsing, platform path/camera selection, or other testable logic. Use `GESTUREGRID_DEBUG=1` when you need native library logs or full tracebacks.
 - For camera/UI changes, describe the camera and lighting conditions you tested in the pull request.
 - For firmware changes, include the Arduino CLI or IDE compile result and the board tested (if hardware was available).
 - Keep `data/`, `.venv/`, caches, personal gesture samples, and generated logs out of commits unless a pull request is specifically providing a sanitized example dataset.

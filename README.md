@@ -186,11 +186,11 @@ No `wget` or other downloader is required; the launcher downloads the model with
 
 `run.py` is the cross-platform setup and launch helper. It uses only the Python standard library, so it works before any packages are installed. Run these commands from the project root; use `python3` on macOS/Linux and `py` (or `python`) on Windows.
 
-| Platform | Setup | Start the app |
-| --- | --- | --- |
-| Windows | `py run.py setup` | `py run.py 2468` |
-| macOS | `python3 run.py setup` | `python3 run.py 2468` |
-| Linux | `python3 run.py setup` | `python3 run.py 2468` |
+| Platform       | Setup                             | Start the app                                  |
+| -------------- | --------------------------------- | ---------------------------------------------- |
+| Windows        | `py run.py setup`                 | `py run.py 2468`                               |
+| macOS          | `python3 run.py setup`            | `python3 run.py 2468`                          |
+| Linux          | `python3 run.py setup`            | `python3 run.py 2468`                          |
 | Shell wrappers | `bash run.sh setup` (macOS/Linux) | `bash run.sh 2468` or `run.bat 2468` (Windows) |
 
 1. Install and prepare the local environment (needs internet the first time):
@@ -346,15 +346,28 @@ Hold gestures stay on while held, and the app sends a release command when the p
 
 The cross-platform launcher wraps these options:
 
-| Command | What it does |
-| --- | --- |
-| `python3 run.py setup` | Create `.venv`, install dependencies, download the model, then exit. |
+| Command                          | What it does                                                                 |
+| -------------------------------- | ---------------------------------------------------------------------------- |
+| `python3 run.py setup`           | Create `.venv`, install dependencies, download the model, then exit.         |
 | `python3 run.py [PIN] [options]` | Launch `main.py --esp 192.168.4.1 --pin PIN [options]` (default PIN `2468`). |
-| `python3 run.py train [options]` | Launch the guided trainer with the project environment. |
-| `python3 run.py sim` | Run the fake ESP8266 dashboard at `127.0.0.1:8080`. |
-| `python3 run.py test [options]` | Run the unittest suite from the project root. |
+| `python3 run.py train [options]` | Launch the guided trainer with the project environment.                      |
+| `python3 run.py sim`             | Run the fake ESP8266 dashboard at `127.0.0.1:8080`.                          |
+| `python3 run.py test [options]`  | Run the unittest suite from the project root.                                |
 
 On Windows use `py run.py ...` (or `run.bat ...`). On macOS and Linux, `bash run.sh ...` forwards the same arguments to `run.py`. If `--esp` is supplied, the launcher keeps your address; if only `--pin` is supplied, it adds the default ESP address. `python3 main.py` remains available for direct use and accepts the same options shown above.
+
+### Error output
+
+Expected problems are shown as a short `✖` message with a hint instead of a Python traceback, for example:
+
+```text
+  ✖  Cannot open camera 0.
+     Close other apps using the camera, check camera permission, or try another camera with `--camera 1`.
+```
+
+This covers bad arguments, missing camera or model, invalid `config.json`, damaged training/model files, failed setup/downloads, and a busy simulator port. The same error is saved to the current `data/log/run_*.log`.
+
+MediaPipe, OpenCV, and Qt native log lines are hidden by default so only GestureGrid status, events, and errors are shown. To see those native logs and full tracebacks while debugging, set `GESTUREGRID_DEBUG=1` (`$env:GESTUREGRID_DEBUG = "1"` in PowerShell).
 
 ## Training and Data
 
@@ -587,6 +600,7 @@ ESPSmartGesture/
 │       └── dashboard.h          # embedded dashboard page
 ├── tests/
 │   ├── __init__.py
+│   ├── test_cli_errors.py       # clean error output, quiet native logs, failure messages
 │   ├── test_cli_log.py          # CLI log naming and plain-text output tests
 │   └── test_platform.py         # Windows/macOS/Linux launcher and camera selection tests
 └── data/                        # runtime training, tolerance, and log files
@@ -606,12 +620,12 @@ py run.py test -v            # Windows
 .venv\Scripts\python -m unittest discover -s tests -t . -v            # Windows
 ```
 
-The current suite has 11 tests. It checks per-run CLI log creation, numeric rotation, plain-text log output, virtual-environment path selection on POSIX and Windows, launcher argument defaults/PIN handling/explicit ESP addresses, and camera backend and device selection on Linux, macOS, and Windows.
+The current suite has 20 tests. It checks per-run CLI log creation, numeric rotation, plain-text log output, clean error messages, quiet native stderr handling, bad-argument and missing-camera/model failures, virtual-environment path selection on POSIX and Windows, launcher argument defaults/PIN handling/explicit ESP addresses, and camera backend and device selection on Linux, macOS, and Windows.
 
 Also useful after changes:
 
 ```bash
-python3 -m py_compile bootstrap.py run.py main.py train.py cli.py ui.py vision/camera.py vision/brain.py vision/tolerance.py
+python3 -m py_compile bootstrap.py run.py main.py train.py cli.py sim_esp.py ui.py tests/test_cli_errors.py vision/camera.py vision/brain.py vision/recognizer.py vision/tolerance.py
 python3 run.py --help
 python3 main.py --help
 python3 train.py --help
@@ -662,7 +676,11 @@ If `.venv` exists, `main.py` and `train.py` automatically relaunch themselves th
 
 ### MediaPipe logs or `Corrupt JPEG ...` warnings fill the terminal
 
-MediaPipe/LiteRT prints `INFO` and `WARNING` lines and some webcams emit JPEG decoder warnings. They are noisy but usually harmless. They appear in the terminal while the app runs; clean run logs are written under `data/log/`.
+MediaPipe/LiteRT, OpenCV, and Qt can print native `INFO`/`WARNING` lines; some webcams also emit JPEG decoder warnings. GestureGrid hides those native stderr lines in normal use so errors and status stay clean. If they still appear, check that `GESTUREGRID_DEBUG` is not set (`unset GESTUREGRID_DEBUG` on macOS/Linux or `Remove-Item Env:GESTUREGRID_DEBUG` in PowerShell). While debugging, you can opt in with `GESTUREGRID_DEBUG=1`; clean run logs are written under `data/log/`.
+
+### A clean `✖` error is shown
+
+Read the hint on the line below the message. Errors are also saved in the latest `data/log/run_*.log`. Re-run with `GESTUREGRID_DEBUG=1` to show native library output and the full Python traceback when reporting a problem.
 
 ### Windows or macOS setup problems
 

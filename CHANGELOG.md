@@ -10,11 +10,15 @@ All notable changes to GestureGrid are recorded here. This project follows a sim
 - `run.bat` Windows launcher, `bootstrap.py` platform-aware virtual-environment handoff, and `.gitattributes` line-ending rules.
 - Cross-platform camera backend selection: V4L2 on Linux, DirectShow/MSMF on Windows, and AVFoundation on macOS, with Windows/macOS camera-index handling.
 - Windows console ANSI colour support and UTF-8 terminal/file encoding, plus guarded OpenCV window flags with a fallback.
-- Platform tests for launcher arguments, virtual-environment paths, and camera backend/device selection (11 tests total).
+- Platform tests for launcher arguments, virtual-environment paths, and camera backend/device selection.
+- Clean CLI error output (`✖` message plus hint), written to the run log, for bad arguments, camera/model failures, invalid config or training files, failed setup/downloads, and a busy simulator port.
+- `GESTUREGRID_DEBUG=1` opt-in for native MediaPipe/OpenCV/Qt logs and full tracebacks; test coverage in `tests/test_cli_errors.py` (20 tests total).
 
 ### Changed
 
 - `run.sh` is now a thin macOS/Linux wrapper around `run.py`; setup no longer requires `wget` or `v4l2-ctl`.
+- Native MediaPipe, OpenCV, and Qt warnings are suppressed during normal startup so the terminal only shows GestureGrid status, events, and clean errors.
+- `sim_esp.py` reports port conflicts without a traceback and rejects malformed API requests with HTTP 400.
 - README, CONTRIBUTING, SECURITY, and learn guide now document Windows, macOS, and Linux setup and troubleshooting.
 
 ## [1.0.0] - 2026-12-28
