@@ -1,4 +1,4 @@
-# GestureGrid — v2_led_motor
+# GestureGrid
 
 ![Python](https://img.shields.io/badge/Python-3.x-3776AB?logo=python&logoColor=white)
 ![MediaPipe](https://img.shields.io/badge/MediaPipe-Gesture%20Recognizer-0097A7)
@@ -6,7 +6,7 @@
 ![ESP8266](https://img.shields.io/badge/ESP8266-NodeMCU-000000?logo=arduino&logoColor=white)
 ![License](https://img.shields.io/badge/License-MIT-green.svg)
 
-GestureGrid is a local-first, gesture-controlled smart-light and motor controller. A webcam watches your hand with MediaPipe, a small rule engine turns hand poses into commands, and an ESP8266 access point switches LEDs and a motor. A phone can join the ESP8266's Wi-Fi network and use the built-in dashboard, while the laptop runs the vision pipeline and training tools.
+GestureGrid is a local-first, gesture-controlled smart-light controller with an optional motor output. A webcam watches your hand with MediaPipe, a small rule engine turns hand poses into commands, and an ESP8266 access point switches LEDs — plus a motor when you wire the optional transistor stage. A phone can join the ESP8266's Wi-Fi network and use the built-in dashboard, while the laptop runs the vision pipeline and training tools.
 
 Nothing leaves your local network: camera frames are processed on the laptop, the phone talks directly to the ESP8266, and the only external download is the pretrained MediaPipe hand model fetched by setup if it is missing.
 
@@ -48,7 +48,7 @@ Nothing leaves your local network: camera frames are processed on the laptop, th
 
 - **Snap to toggle** the main LED.
 - **Hold a peace sign** to keep the peace LED on; it releases automatically when you drop the pose or the laptop stops refreshing it.
-- **Pinch to toggle** the motor output.
+- **Pinch to toggle** the optional motor output (D5 is an open placeholder until the transistor stage is wired).
 - **Local ESP8266 access point** with a built-in phone dashboard and PIN protection.
 - **No hardware required for development**: `sim_esp.py` fakes the ESP8266 on localhost.
 - **Guided trainer** for teaching extra poses and improving recognition for your own hand and lighting.
@@ -124,11 +124,11 @@ Notes:
 - Breadboard and jumper wires.
 - 220–330 Ω resistors for LEDs.
 - Three LEDs: main LED, peace LED, and red thumbs-up LED.
-- Small DC motor.
-- NPN transistor, such as 2N2222, as a low-side motor switch.
-- 1 kΩ resistor for the transistor base.
-- 1N4007 flyback diode across the motor.
-- Breadboard power supply with a 7–12 V source for the motor.
+- Small DC motor (optional — only needed for the motor stage).
+- NPN transistor, such as 2N2222, as a low-side motor switch (optional — for the motor stage).
+- 1 kΩ resistor for the transistor base (already in place on D5 as the demo placeholder).
+- 1N4007 flyback diode across the motor (optional — for the motor stage).
+- Breadboard power supply with a 5–12 V source rated for the motor (optional — for the motor stage).
 - A laptop with a webcam for the gesture pipeline.
 
 ### Pin mapping
@@ -160,7 +160,7 @@ Motor protection and power:
 
 Only use a power supply appropriate for your motor and wiring. If you are not comfortable with electronics, prototype with the LEDs first and leave the motor channel disconnected.
 
-**Current demo build:** the three LEDs are wired, while D5 is a motor placeholder with the 1 kΩ base resistor left in place. The wiring diagram's optional lower panel shows the extra transistor, flyback diode, and separate supply needed before connecting a motor.
+**Current demo build:** the three LEDs are wired, while D5 is a motor placeholder with the 1 kΩ base resistor left in place. No motor is required for the demo — the three LEDs work on their own. The wiring diagram's optional lower panel shows the extra transistor, flyback diode, and separate supply needed before connecting a motor.
 
 ## Getting Started
 

@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-GestureGrid is a local prototype. Security fixes are applied to the current `main` branch (`v2_led_motor`). Older snapshots or forks may not receive fixes.
+GestureGrid is a local prototype. Security fixes are applied to the current `main` branch. Older snapshots or forks may not receive fixes.
 
 ## Reporting a vulnerability
 

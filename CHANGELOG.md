@@ -2,7 +2,7 @@
 
 All notable changes to GestureGrid are recorded here. This project follows a simple snapshot history rather than a strict semantic-release process.
 
-## [Unreleased]
+## [1.0.0] - 2026-12-28
 
 ### Added
 
@@ -15,8 +15,10 @@ All notable changes to GestureGrid are recorded here. This project follows a sim
 
 - Verified gesture tolerances now rotate into numbered files such as `data/peace/peace_001.json` with at most 100 entries per file.
 - Refreshed `wiring.png` for the three-LED setup (D1, D2, D6), the open D5 motor placeholder, and an optional future motor-stage schematic with transistor, flyback diode, and separate supply.
+- Removed the old version label from the title, docs, and wiring diagram; the project is now presented as GestureGrid with an optional motor output.
+- Clarified that the motor stage is optional and D5 stays open until the transistor, flyback diode, and motor supply are added.
 
-## [Current snapshot] - 2026-12-28
+## [0.1.0] - 2026-12-28
 
 ### Added
 
@@ -24,7 +26,7 @@ All notable changes to GestureGrid are recorded here. This project follows a sim
 - Chunked JSON tolerance storage and support for loading JSON or JSONL training rows.
 - Guided trainer, auto-training from manual plus auto-collected examples, custom pose model, and dataset training from `--files`.
 - Phone dashboard, ESP8266 AP firmware, local `sim_esp.py` simulator, threaded V4L2 camera capture, gesture rule engine, hand landmarks overlay, and run log directory.
-- Git snapshot baseline for the rewritten `v2_led_motor` project.
+- Git snapshot baseline for the rewritten GestureGrid project.
 
 ### Fixed
 
