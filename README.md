@@ -59,7 +59,7 @@ Nothing leaves your local network: camera frames are processed on the laptop, th
 - **Rotating data files**: tolerance files roll over every 100 entries; run logs are kept per application start.
 - **Clear terminal feedback**: colourised CLI status lines and plain-text logs under `data/log/`.
 - **OpenCV preview** with hand landmarks, FPS, current output states, and tracking status.
-- **Threaded camera capture** using V4L2/MJPG at 1280×720 on Linux, with automatic recovery if the camera is unplugged or stalls.
+- **Cross-platform camera capture** using a threaded OpenCV pipeline: V4L2/MJPG on Linux, DirectShow or Media Foundation on Windows, and AVFoundation on macOS, with automatic recovery if the camera stalls.
 - **No cloud service, account, or internet connection required at runtime.**
 
 ## How It Works
@@ -169,27 +169,41 @@ Only use a power supply appropriate for your motor and wiring. If you are not co
 
 ### Prerequisites
 
-- Linux is recommended; camera setup uses OpenCV V4L2 and `v4l2-ctl` when available. macOS/Windows fall back to OpenCV's default camera backend.
-- Python 3 with `venv` support.
-- `wget` for `run.sh setup` to download the model if it is missing.
-- A webcam that OpenCV can open.
+- **Windows 10/11, macOS 12+, or a modern Linux distribution.**
+- **Python 3.9 or newer** with `venv` and `pip` support (Python 3.11+ recommended). On Windows, install Python from [python.org](https://www.python.org/downloads/) with the Python launcher and "Add python.exe to PATH" enabled.
+- A webcam that OpenCV can open. On macOS, grant camera access to Terminal (or your IDE) when prompted under **System Settings → Privacy & Security → Camera**. On Windows, check **Settings → Privacy & security → Camera**.
 - Optional: Arduino IDE or Arduino CLI with the ESP8266 board package for flashing the firmware.
-- On Debian/Ubuntu, install the system-level basics if needed:
+- Optional on Linux: `v4l2-ctl` from `v4l-utils` lets the camera code request steady frame timing. Everything works without it:
 
 ```bash
 sudo apt update
-sudo apt install -y python3 python3-venv python3-pip wget v4l-utils
+sudo apt install -y python3 python3-venv python3-pip v4l-utils
 ```
 
+No `wget` or other downloader is required; the launcher downloads the model with Python's built-in `urllib`.
+
 ### Quick Start
+
+`run.py` is the cross-platform setup and launch helper. It uses only the Python standard library, so it works before any packages are installed. Run these commands from the project root; use `python3` on macOS/Linux and `py` (or `python`) on Windows.
+
+| Platform | Setup | Start the app |
+| --- | --- | --- |
+| Windows | `py run.py setup` | `py run.py 2468` |
+| macOS | `python3 run.py setup` | `python3 run.py 2468` |
+| Linux | `python3 run.py setup` | `python3 run.py 2468` |
+| Shell wrappers | `bash run.sh setup` (macOS/Linux) | `bash run.sh 2468` or `run.bat 2468` (Windows) |
 
 1. Install and prepare the local environment (needs internet the first time):
 
    ```bash
-   bash run.sh setup
+   # Windows
+   py run.py setup
+
+   # macOS or Linux
+   python3 run.py setup
    ```
 
-   This creates `.venv`, installs `requirements.txt` (`mediapipe` and `opencv-python`), and downloads `models/gesture_recognizer.task` if it is missing. The model is about 8 MB and is stored in the repository for offline use.
+   The launcher creates `.venv`, installs `requirements.txt` (`mediapipe` and `opencv-python`), and downloads `models/gesture_recognizer.task` through HTTPS if it is missing. The model is about 8 MB and is also stored in the repository for offline use. Windows virtual environments keep Python in `.venv\Scripts\python.exe`; macOS and Linux use `.venv/bin/python`.
 
 2. Flash the ESP8266 firmware. See [Firmware](#firmware).
 
@@ -198,16 +212,21 @@ sudo apt install -y python3 python3-venv python3-pip wget v4l-utils
 4. From the project root, start the laptop app with your PIN:
 
    ```bash
-   bash run.sh 2468
+   # Windows
+   py run.py 2468
+
+   # macOS or Linux
+   python3 run.py 2468
+   # or: bash run.sh 2468
    ```
 
-   `run.sh` activates `.venv`, checks the model, and runs `main.py --esp 192.168.4.1 --pin YOUR_PIN`. Any extra arguments after the PIN are passed through, for example `bash run.sh 2468 --camera 1`.
+   This launches `main.py --esp 192.168.4.1 --pin YOUR_PIN` using the project virtual environment, checks the model, and passes any extra options through. For example, `py run.py 2468 --camera 1` or `python3 run.py 2468 --camera 1`.
 
 5. Open the phone dashboard at [http://192.168.4.1](http://192.168.4.1) and enter the PIN. The default example PIN is `2468`; change it in the firmware before real use.
 
 6. Show an open hand to the camera. The preview should say `TRACKING`; use the gestures in the table above.
 
-If you run `python3 main.py` directly, it switches to `.venv/bin/python` automatically when the system Python lacks OpenCV. You can also pass `--esp 192.168.4.1 --pin 2468` explicitly.
+If you prefer plain commands, `python3 main.py` (Windows: `py main.py`) and `python3 train.py` also work. They automatically relaunch through the platform's `.venv` Python (`bootstrap.py`) when the system Python lacks OpenCV and MediaPipe. You can pass `--esp 192.168.4.1 --pin 2468` explicitly. On Windows, `run.bat` finds `py -3` or `python` and forwards all arguments to `run.py`, so `run.bat 2468` is equivalent to `py run.py 2468`.
 
 ### Firmware
 
@@ -251,16 +270,16 @@ After flashing, the ESP8266 creates a Wi-Fi access point at `192.168.4.1` (chann
 
 ### Run Without Hardware
 
-You can develop and test without an ESP8266:
+You can develop and test without an ESP8266 on any platform:
 
 ```bash
 # Terminal 1: fake ESP on http://127.0.0.1:8080 with PIN 2468
-python3 sim_esp.py
+python3 run.py sim            # Windows: py run.py sim
 
 # Terminal 2: simulated board (no network at all)
-python3 main.py
+python3 main.py               # Windows: py main.py
 
-# Or talk to the local simulator
+# Or talk to the simulator from Terminal 2
 python3 main.py --esp 127.0.0.1:8080 --pin 2468
 ```
 
@@ -325,7 +344,17 @@ Hold gestures stay on while held, and the app sends a release command when the p
 | `--camera N` | `0`      | Camera index passed to OpenCV. Try `1`, `2`, etc. if the default camera fails.     |
 | `--mic`      | off      | Optional microphone click gate for snaps; requires the optional microphone module. |
 
-`run.sh` uses `192.168.4.1` and takes the PIN as its first argument. `run.sh setup` exits after setup instead of launching the app.
+The cross-platform launcher wraps these options:
+
+| Command | What it does |
+| --- | --- |
+| `python3 run.py setup` | Create `.venv`, install dependencies, download the model, then exit. |
+| `python3 run.py [PIN] [options]` | Launch `main.py --esp 192.168.4.1 --pin PIN [options]` (default PIN `2468`). |
+| `python3 run.py train [options]` | Launch the guided trainer with the project environment. |
+| `python3 run.py sim` | Run the fake ESP8266 dashboard at `127.0.0.1:8080`. |
+| `python3 run.py test [options]` | Run the unittest suite from the project root. |
+
+On Windows use `py run.py ...` (or `run.bat ...`). On macOS and Linux, `bash run.sh ...` forwards the same arguments to `run.py`. If `--esp` is supplied, the launcher keeps your address; if only `--pin` is supplied, it adds the default ESP address. `python3 main.py` remains available for direct use and accepts the same options shown above.
 
 ## Training and Data
 
@@ -334,8 +363,15 @@ Rules work immediately; training adds a small personal classifier on top of Medi
 ### Guided Trainer
 
 ```bash
-source .venv/bin/activate
-python3 train.py
+# Any platform (no activation needed):
+python3 run.py train       # macOS / Linux
+py run.py train            # Windows
+
+# Or activate .venv yourself and run the trainer:
+source .venv/bin/activate          # macOS / Linux
+.venv\Scripts\activate             # Windows cmd.exe
+.venv\Scripts\Activate.ps1         # Windows PowerShell
+python train.py
 ```
 
 The trainer window shows hand landmarks, the current gesture label, and how many examples you have saved (towards a suggested target of 30).
@@ -358,7 +394,7 @@ Trainer keys:
 | `T`         | Train `models/custom.npz` from `data/manual.jsonl` and `data/auto.jsonl`. |
 | `Q` / `Esc` | Quit.                                                                     |
 
-`train.py --camera N` selects another camera.
+`train.py --camera N` (or `python3 run.py train --camera N`) selects another camera.
 
 ### Auto-Training
 
@@ -517,7 +553,11 @@ ESPSmartGesture/
 ├── cli.py                       # coloured terminal output and per-run log tees
 ├── ui.py                        # OpenCV window, chips, hand skeleton drawing
 ├── config.json                  # outputs and gesture-to-action mapping
-├── run.sh                       # environment setup and launcher wrapper
+├── run.py                       # cross-platform setup and launcher (stdlib only)
+├── run.sh                       # macOS/Linux wrapper for run.py
+├── run.bat                      # Windows wrapper for run.py
+├── bootstrap.py                 # picks the platform .venv Python for direct entry points
+├── .gitattributes               # keeps .bat CRLF and .sh/.py LF
 ├── sim_esp.py                   # fake ESP8266 HTTP server on localhost
 ├── requirements.txt             # Python dependencies (mediapipe, opencv-python)
 ├── README.md
@@ -530,7 +570,7 @@ ESPSmartGesture/
 ├── models/
 │   └── gesture_recognizer.task  # bundled MediaPipe gesture model (about 8 MB)
 ├── vision/
-│   ├── camera.py                # threaded V4L2/MJPG camera capture
+│   ├── camera.py                # cross-platform threaded camera capture (V4L2/DirectShow/MSMF/AVFoundation)
 │   ├── recognizer.py            # MediaPipe Gesture Recognizer wrapper
 │   ├── engine.py                # snap, pinch, peace, thumb, and model rules
 │   ├── brain.py                 # NumPy feature-sequence classifier and trainer
@@ -547,7 +587,8 @@ ESPSmartGesture/
 │       └── dashboard.h          # embedded dashboard page
 ├── tests/
 │   ├── __init__.py
-│   └── test_cli_log.py          # CLI log naming and plain-text output tests
+│   ├── test_cli_log.py          # CLI log naming and plain-text output tests
+│   └── test_platform.py         # Windows/macOS/Linux launcher and camera selection tests
 └── data/                        # runtime training, tolerance, and log files
 ```
 
@@ -556,13 +597,22 @@ ESPSmartGesture/
 The project uses Python's standard-library `unittest`; no extra test runner is required.
 
 ```bash
-.venv/bin/python -m unittest discover -s tests -t . -v
+# Any platform; creates/uses .venv automatically
+python3 run.py test -v       # macOS / Linux
+py run.py test -v            # Windows
+
+# Or run the suite directly inside the virtual environment
+.venv/bin/python -m unittest discover -s tests -t . -v                 # macOS / Linux
+.venv\Scripts\python -m unittest discover -s tests -t . -v            # Windows
 ```
 
-The current suite checks per-run CLI log creation, numeric rotation, and plain-text log output. Also useful after changes:
+The current suite has 11 tests. It checks per-run CLI log creation, numeric rotation, plain-text log output, virtual-environment path selection on POSIX and Windows, launcher argument defaults/PIN handling/explicit ESP addresses, and camera backend and device selection on Linux, macOS, and Windows.
+
+Also useful after changes:
 
 ```bash
-.venv/bin/python -m py_compile main.py train.py cli.py ui.py
+python3 -m py_compile bootstrap.py run.py main.py train.py cli.py ui.py vision/camera.py vision/brain.py vision/tolerance.py
+python3 run.py --help
 python3 main.py --help
 python3 train.py --help
 ```
@@ -574,20 +624,24 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for firmware compile checks and test expe
 ### The app cannot open the camera
 
 - Close other apps that may be using the webcam.
-- Try another index: `python3 main.py --camera 1` or `bash run.sh 2468 --camera 1`.
+- Try another index: `python3 run.py 2468 --camera 1` / `py run.py 2468 --camera 1` (or `python3 main.py --camera 1`).
 - Press `C` in the app to cycle colour cameras; the app tries to skip the infrared camera.
-- On Linux, check that your user can access the camera device (often the `video` group) and that `/dev/video*` exists.
+- **macOS:** allow camera access for Terminal or your IDE in **System Settings → Privacy & Security → Camera**, then restart the app.
+- **Windows:** check **Settings → Privacy & security → Camera** and make sure desktop apps can access the camera. Close Teams/Zoom/browser tabs that may hold the camera.
+- **Linux:** check that your user can access the camera device (often the `video` group) and that `/dev/video*` exists.
 - If the camera opens but no frames arrive, unplug and reconnect it; the camera thread retries automatically.
 
 ### `Model not found` or missing `gesture_recognizer.task`
 
-Run:
+Run the setup command for your platform:
 
 ```bash
-bash run.sh setup
+python3 run.py setup    # macOS / Linux
+py run.py setup         # Windows
+bash run.sh setup       # macOS / Linux wrapper
 ```
 
-Or download the model manually from the URL in `run.sh`:
+Or download the model manually from the URL in `run.py`:
 
 ```text
 https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/latest/gesture_recognizer.task
@@ -600,14 +654,23 @@ Save it as `models/gesture_recognizer.task`.
 Run setup first so `.venv` exists and contains the dependencies:
 
 ```bash
-bash run.sh setup
+python3 run.py setup    # macOS / Linux
+py run.py setup         # Windows
 ```
 
-If `.venv` exists, `main.py` and `train.py` automatically relaunch themselves through `.venv/bin/python` when the system Python lacks OpenCV.
+If `.venv` exists, `main.py` and `train.py` automatically relaunch themselves through the platform's virtual-environment Python (`.venv/bin/python` on macOS/Linux, `.venv\Scripts\python.exe` on Windows) when the system Python lacks OpenCV or MediaPipe. Prefer `run.py` or `run.sh`/`run.bat` for day-to-day launches.
 
 ### MediaPipe logs or `Corrupt JPEG ...` warnings fill the terminal
 
-MediaPipe/LiteRT prints `INFO` and `WARNING` lines and some webcams emit JPEG decoder warnings. They are noisy but usually harmless. `run.sh` filters the common lines; the app still writes clean run logs under `data/log/`.
+MediaPipe/LiteRT prints `INFO` and `WARNING` lines and some webcams emit JPEG decoder warnings. They are noisy but usually harmless. They appear in the terminal while the app runs; clean run logs are written under `data/log/`.
+
+### Windows or macOS setup problems
+
+- On Windows, use `py run.py ...` (or `run.bat ...`). If `py` is not found, reinstall Python from [python.org](https://www.python.org/downloads/) with the Python launcher enabled, or use `python run.py ...`.
+- If `run.bat` closes immediately when double-clicked, run it from Command Prompt or PowerShell so the error message stays visible.
+- If PowerShell blocks `.venv\Scripts\Activate.ps1`, skip activation and use `py run.py train` or `py run.py test -v`; the launcher always uses `.venv` directly.
+- On macOS, use `python3`, not `python`, unless you installed a separate Python 3 command. If a camera error mentions AVFoundation permissions, grant camera access in **System Settings → Privacy & Security → Camera** and restart Terminal.
+- On Apple Silicon, install the native arm64 Python build (python.org or Homebrew) rather than running an x86 Python under Rosetta, so MediaPipe and OpenCV wheels match.
 
 ### The ESP says `ESP OFFLINE` or `WRONG PIN / LOCKED`
 
@@ -652,7 +715,7 @@ Delete the relevant runtime files under `data/`:
 
 ## Performance and Camera Tips
 
-- On Linux, `vision/camera.py` asks for MJPG at 1280×720 and 30 FPS and disables dynamic frame-rate lowering with `v4l2-ctl` when available.
+- `vision/camera.py` tries platform-native backends in order: V4L2 on Linux (with `v4l2-ctl` when available to disable dynamic frame-rate lowering), DirectShow then Media Foundation (MSMF) on Windows, and AVFoundation on macOS. It requests MJPG at 1280×720 and 30 FPS and falls back to the default backend if needed.
 - Inference runs on a frame resized to at most 640 pixels wide, then maps landmarks back to the full preview.
 - The preview shows the smoothed FPS in the top-right corner; if it is low, close other camera apps and check USB bandwidth.
 - Camera capture runs in its own thread so slow UI drawing does not block frame acquisition.
@@ -670,7 +733,7 @@ GestureGrid is designed for a private local network and is not hardened for the 
 - The phone dashboard stores the PIN in browser `localStorage`, and QR-code links may contain the PIN in the URL fragment. Do not share those QR codes publicly.
 - Camera frames are processed locally and are not uploaded. Training and tolerance files contain hand-feature measurements, not images, but may still be considered personal data; review `data/` before sharing.
 - `sim_esp.py` binds only to `127.0.0.1`.
-- `run.sh setup` downloads the MediaPipe model over HTTPS if `models/gesture_recognizer.task` is missing.
+- `run.py setup` (also via `run.sh`/`run.bat`) downloads the MediaPipe model over HTTPS from Google Cloud Storage if `models/gesture_recognizer.task` is missing.
 
 See [SECURITY.md](SECURITY.md) for the full security policy and reporting process.
 
@@ -678,7 +741,7 @@ See [SECURITY.md](SECURITY.md) for the full security policy and reporting proces
 
 Current limitations:
 
-- Tuned primarily for Linux/V4L2 webcams; other platforms use OpenCV's fallback camera backend.
+- Camera and UI paths are implemented for Linux, Windows, and macOS, but day-to-day testing has been on Linux; reports from Windows/macOS webcams are welcome.
 - The phone dashboard labels are embedded in `dashboard.html`/`dashboard.h` and are not generated from `config.json`.
 - The bundled `config.json` third channel is labelled `NO DEVICE SET` while the dashboard says `MOTOR`.
 - The optional `--mic` path expects a microphone module that is not included in this repository.

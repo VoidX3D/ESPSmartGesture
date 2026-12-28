@@ -611,8 +611,10 @@ Things that make it slower or less accurate:
 | `web/dashboard.html`        | Source of the phone dashboard page                               |
 | `wiring.png`                | The wiring diagram                                               |
 | `data/`                     | Local saved gesture data and run logs (not committed to Git)     |
-| `tests/`                    | Small automatic tests (run with `python3 -m unittest`)           |
-| `run.sh`                    | One-command setup / launcher helper                              |
+| `tests/`                    | Small automatic tests (`python3 run.py test` / `py run.py test`) |
+| `run.py`                    | Cross-platform setup and launcher: setup, run, train, sim, test  |
+| `run.sh` / `run.bat`         | Short wrappers for macOS-Linux and Windows                        |
+| `bootstrap.py`              | Finds the right `.venv` Python on each operating system           |
 | `README.md`                 | Full technical documentation                                     |
 | `learn.md`                  | This friendly guide                                              |
 
@@ -620,25 +622,27 @@ Things that make it slower or less accurate:
 
 ## 19. Command cheat sheet
 
-Run from the project folder:
+Run from the project folder. Use `python3 run.py ...` on macOS/Linux and `py run.py ...` on Windows (or `bash run.sh ...` / `run.bat ...`).
 
 ```bash
 # First-time setup (creates .venv, installs packages, downloads model if missing)
-bash run.sh setup
+python3 run.py setup          # Windows: py run.py setup
 
 # Start the real demo (ESP8266 at 192.168.4.1, default PIN 2468)
-bash run.sh 2468
+python3 run.py 2468           # Windows: py run.py 2468
 
 # Start without hardware (in two separate terminals)
-python3 sim_esp.py
-python3 main.py --esp 127.0.0.1:8080
+python3 run.py sim                                  # terminal 1: fake ESP at 127.0.0.1:8080
+python3 run.py --esp 127.0.0.1:8080 --pin 2468      # terminal 2: laptop app talks to fake ESP
 
 # Train custom gestures
-python3 train.py
+python3 run.py train          # Windows: py run.py train
 
 # Run the tests
-.venv/bin/python -m unittest discover -s tests -t . -v
+python3 run.py test -v        # Windows: py run.py test -v
 ```
+
+No activation is needed: `run.py` uses the project `.venv` automatically. The exact `main.py --esp ... --pin ...` form still works on every OS (`python3 main.py --esp 192.168.4.1 --pin 2468`).
 
 **During the demo:**
 

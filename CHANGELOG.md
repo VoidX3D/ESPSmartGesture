@@ -2,6 +2,21 @@
 
 All notable changes to GestureGrid are recorded here. This project follows a simple snapshot history rather than a strict semantic-release process.
 
+## [Unreleased]
+
+### Added
+
+- Cross-platform launcher `run.py` with `setup`, app launch with shorthand PIN, `train`, `sim`, and `test` commands; works with `python3 run.py` on macOS/Linux and `py run.py` on Windows.
+- `run.bat` Windows launcher, `bootstrap.py` platform-aware virtual-environment handoff, and `.gitattributes` line-ending rules.
+- Cross-platform camera backend selection: V4L2 on Linux, DirectShow/MSMF on Windows, and AVFoundation on macOS, with Windows/macOS camera-index handling.
+- Windows console ANSI colour support and UTF-8 terminal/file encoding, plus guarded OpenCV window flags with a fallback.
+- Platform tests for launcher arguments, virtual-environment paths, and camera backend/device selection (11 tests total).
+
+### Changed
+
+- `run.sh` is now a thin macOS/Linux wrapper around `run.py`; setup no longer requires `wget` or `v4l2-ctl`.
+- README, CONTRIBUTING, SECURITY, and learn guide now document Windows, macOS, and Linux setup and troubleshooting.
+
 ## [1.0.0] - 2026-12-28
 
 ### Added

@@ -28,7 +28,7 @@ GestureGrid is designed for a private local network, not the public internet:
 - The firmware API uses plain HTTP. Requests are authorised with an `X-Pin` header. The PIN is not encrypted in transit; anyone who can observe the local network can potentially read it.
 - Five wrong non-empty PIN attempts trigger a 30-second lockout per firmware boot. This slows guessing but does not make a short numeric PIN strong.
 - The phone dashboard stores the PIN in browser `localStorage`, and a QR-code link can put the PIN in the URL hash. Use a unique PIN and avoid sharing the QR image publicly.
-- `run.sh` downloads the MediaPipe `.task` model from Google Cloud Storage over HTTPS when the local model file is missing. Review download scripts before running them if your environment requires stricter supply-chain controls.
+- `run.py setup` (also reachable through `run.sh` and `run.bat`) downloads the MediaPipe `.task` model from Google Cloud Storage over HTTPS when the local model file is missing. Review download scripts before running them if your environment requires stricter supply-chain controls.
 - Camera frames are processed locally and are not uploaded by this project. Training files, tolerance files, and run logs are written under `data/`; review them before sharing.
 - `sim_esp.py` binds only to `127.0.0.1` and is intended for local development without hardware.
 - Motor outputs switch a transistor; never power a motor directly from an ESP8266 GPIO, and use a flyback diode for inductive loads.
