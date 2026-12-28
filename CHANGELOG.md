@@ -14,6 +14,7 @@ All notable changes to GestureGrid are recorded here. This project follows a sim
 ### Changed
 
 - Verified gesture tolerances now rotate into numbered files such as `data/peace/peace_001.json` with at most 100 entries per file.
+- Refreshed `wiring.png` for the three-LED setup (D1, D2, D6), the open D5 motor placeholder, and an optional future motor-stage schematic with transistor, flyback diode, and separate supply.
 
 ## [Current snapshot] - 2026-12-28
 

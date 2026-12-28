@@ -160,6 +160,8 @@ Motor protection and power:
 
 Only use a power supply appropriate for your motor and wiring. If you are not comfortable with electronics, prototype with the LEDs first and leave the motor channel disconnected.
 
+**Current demo build:** the three LEDs are wired, while D5 is a motor placeholder with the 1 kΩ base resistor left in place. The wiring diagram's optional lower panel shows the extra transistor, flyback diode, and separate supply needed before connecting a motor.
+
 ## Getting Started
 
 ### Prerequisites
