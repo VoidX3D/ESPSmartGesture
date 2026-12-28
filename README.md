@@ -80,10 +80,10 @@ Nothing leaves your local network: camera frames are processed on the laptop, th
                      ▼
               ESP8266 access point
                      │
-          ┌──────────┼──────────┐
-          ▼          ▼          ▼
-         D1         D2         D5
-        LED     PEACE LED    Motor gate
+          ┌──────────┼──────────┬──────────┐
+          ▼          ▼          ▼          ▼
+         D1         D2         D5         D6
+        LED     PEACE LED    Motor gate   RED LED
                      │
                      ▼
              Phone dashboard
@@ -100,17 +100,19 @@ Nothing leaves your local network: camera frames are processed on the laptop, th
 
 The default `config.json` maps gestures to channels like this:
 
-| Gesture  | Action | Channel | Output       | How it works                                                                                                         |
-| -------- | ------ | ------- | ------------ | -------------------------------------------------------------------------------------------------------------------- |
-| `snap`   | toggle | 0       | LED          | Thumb and middle finger make a quick snap motion.                                                                    |
-| `peace`  | hold   | 1       | PEACE LED    | Index and middle fingers extended while ring and pinky are folded. Stays on while held, releases when the pose ends. |
-| `pinch1` | toggle | 2       | Motor output | One thumb–index pinch.                                                                                               |
+| Gesture     | Action | Channel | Output       | How it works                                                                                                         |
+| ----------- | ------ | ------- | ------------ | -------------------------------------------------------------------------------------------------------------------- |
+| `snap`      | toggle | 0       | LED          | Thumb and middle finger make a quick snap motion.                                                                    |
+| `peace`     | hold   | 1       | PEACE LED    | Index and middle fingers extended while ring and pinky are folded. Stays on while held, releases when the pose ends. |
+| `pinch1`    | toggle | 2       | Motor output | One thumb–index pinch.                                                                                               |
+| `thumbup`   | on     | 3       | RED LED      | Hold a thumbs-up for about 0.8 seconds; the red LED turns on and stays on.                                           |
+| `thumbdown` | off    | 3       | RED LED      | Hold a thumbs-down for about 0.8 seconds; the red LED turns off and stays off.                                       |
 
 Notes:
 
-- The third output label in the bundled `config.json` is currently `NO DEVICE SET`; the bundled dashboard still labels the three channels `LED`, `PEACE LED`, and `MOTOR`. Edit both `config.json` and the dashboard label list if you want matching names everywhere.
+- The third output label in the bundled `config.json` is currently `NO DEVICE SET`; the bundled dashboard labels the four channels `LED`, `PEACE LED`, `MOTOR`, and `RED LED`. Edit both `config.json` and the dashboard label list if you want matching names everywhere.
 - `pinch2` is supported by the rule engine. If `pinch2` is present in `actions`, two pinches fire `pinch2` and a single pinch fires `pinch1` after a short 0.6-second timeout. With no `pinch2` entry, a single pinch fires `pinch1` immediately on release.
-- `thumbup` and `thumbdown` are recognised held poses (about 0.8 seconds) and can be mapped in `config.json` with the `hold` or `toggle` action.
+- `thumbup` and `thumbdown` are recognised held poses (about 0.8 seconds) and can be mapped in `config.json`; by default `thumbup` latches the red LED on and `thumbdown` latches it off.
 - If you start the app with `--mic`, a snap event is accepted only within 0.45 seconds of a detected microphone click, provided the optional microphone module is available. Without it, the app still runs and uses the normal visual snap rule.
 - Repeated identical gestures are not locked out by a strict guardrail; the rule engine uses its own timing windows to avoid accidental repeats.
 
@@ -121,7 +123,7 @@ Notes:
 - NodeMCU ESP8266 board (ESP-12E module is typical).
 - Breadboard and jumper wires.
 - 220–330 Ω resistors for LEDs.
-- Two LEDs: main LED and peace LED.
+- Three LEDs: main LED, peace LED, and red thumbs-up LED.
 - Small DC motor.
 - NPN transistor, such as 2N2222, as a low-side motor switch.
 - 1 kΩ resistor for the transistor base.
@@ -134,16 +136,19 @@ Notes:
 The firmware defaults are in `firmware/gesturegrid_esp/config.h`:
 
 ```cpp
-const int N = 3;
-const int PINS[N] = {D1, D2, D5};
-const bool ACTIVE_LOW[N] = {false, false, false};  // true = active-low relay
+const int N = 4;
+const int PINS[N] = {D1, D2, D5, D6};
+const bool ACTIVE_LOW[N] = {false, false, false, false};  // true = active-low relay
 ```
 
-| Channel | NodeMCU pin | Default purpose | Notes                                                                                                          |
-| ------- | ----------- | --------------- | -------------------------------------------------------------------------------------------------------------- |
-| 0       | D1          | LED             | Signal → 220–330 Ω → LED long leg (anode); short leg (cathode) → GND.                                          |
-| 1       | D2          | PEACE LED       | Same LED wiring; on only while peace is held.                                                                  |
-| 2       | D5          | Motor gate      | D5 → 1 kΩ → 2N2222 base; emitter → GND; collector → motor negative; motor positive → external supply positive. |
+| Channel | NodeMCU pin | Default purpose | Notes                                                                                                                      |
+| ------- | ----------- | --------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| 0       | D1          | LED             | Signal → 220–330 Ω → LED long leg (anode); short leg (cathode) → GND.                                                      |
+| 1       | D2          | PEACE LED       | Same LED wiring; on only while peace is held.                                                                              |
+| 2       | D5          | Motor gate      | D5 → 1 kΩ → 2N2222 base; emitter → GND; collector → motor negative; motor positive → external supply positive.             |
+| 3       | D6          | RED LED         | Signal → 220–330 Ω → red LED long leg (anode); short leg (cathode) → GND; thumbs-up turns it on, thumbs-down turns it off. |
+
+Avoid D3/GPIO0 and D4/GPIO2 for LEDs that pull the pin low at boot; they are boot-strapping pins on the ESP8266, so use D6 or D7 for extra outputs.
 
 Motor protection and power:
 
@@ -153,7 +158,7 @@ Motor protection and power:
 - Check your transistor's pinout in its datasheet; package pinouts vary.
 - For an active-low relay board instead of a transistor, set the matching `ACTIVE_LOW` entry to `true` in `config.h`.
 
-Only use a power supply appropriate for your motor and wiring. If you are not comfortable with electronics, prototype with the two LEDs first and leave the motor channel disconnected.
+Only use a power supply appropriate for your motor and wiring. If you are not comfortable with electronics, prototype with the LEDs first and leave the motor channel disconnected.
 
 ## Getting Started
 
@@ -254,7 +259,7 @@ python3 main.py
 python3 main.py --esp 127.0.0.1:8080 --pin 2468
 ```
 
-The simulator serves `web/dashboard.html` on `http://127.0.0.1:8080` and mimics the firmware endpoints. `sim_esp.py` has three hard-coded outputs, PIN `2468`, and reports `activeClients: 1`.
+The simulator serves `web/dashboard.html` on `http://127.0.0.1:8080` and mimics the firmware endpoints. `sim_esp.py` has four hard-coded outputs, PIN `2468`, and reports `activeClients: 1`.
 
 ## Configuration
 
@@ -262,11 +267,13 @@ The simulator serves `web/dashboard.html` on `http://127.0.0.1:8080` and mimics 
 
 ```json
 {
-  "outputs": ["LED", "PEACE LED", "NO DEVICE SET"],
+  "outputs": ["LED", "PEACE LED", "NO DEVICE SET", "RED LED"],
   "actions": {
     "snap": ["toggle", 0],
     "peace": ["hold", 1],
-    "pinch1": ["toggle", 2]
+    "pinch1": ["toggle", 2],
+    "thumbup": ["on", 3],
+    "thumbdown": ["off", 3]
   }
 }
 ```
@@ -494,7 +501,7 @@ Open `http://192.168.4.1` after joining the ESP8266 Wi-Fi. The dashboard is a si
 - The footer shows the number of clients connected to the ESP8266 access point.
 - A QR code link can prefill the PIN using a URL fragment like `http://192.168.4.1/#pin=2468`; the script stores it and removes the hash from the address bar. Keep such QR codes private.
 
-The dashboard labels are currently `LED`, `PEACE LED`, and `MOTOR`; the `config.json` third output is labelled `NO DEVICE SET`. Update both places if you rename outputs.
+The dashboard labels are currently `LED`, `PEACE LED`, `MOTOR`, and `RED LED`; the `config.json` third output is labelled `NO DEVICE SET`. Update both places if you rename outputs.
 
 ## Project Structure
 

@@ -4,7 +4,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-states = [0, 0, 0]
+states = [0, 0, 0, 0]
 
 class Handler(BaseHTTPRequestHandler):
     def reply(self, code, body, kind="application/json"):
@@ -24,7 +24,7 @@ class Handler(BaseHTTPRequestHandler):
         elif url.path == "/api/set":
             states[int(q["ch"][0])] = int(q["v"][0] != "0")
         elif url.path == "/api/all":
-            states[:] = [int(q["on"][0])] * 3
+            states[:] = [int(q["on"][0])] * len(states)
         self.reply(200, json.dumps({"states": states, "activeClients": 1}).encode())
 
     def do_GET(self):

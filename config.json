@@ -2,7 +2,8 @@
  "outputs": [
   "LED",
   "PEACE LED",
-  "NO DEVICE SET"
+  "NO DEVICE SET",
+  "RED LED"
  ],
  "actions": {
   "snap": [
@@ -16,6 +17,14 @@
   "pinch1": [
    "toggle",
    2
+  ],
+  "thumbup": [
+   "on",
+   3
+  ],
+  "thumbdown": [
+   "off",
+   3
   ]
  }
 }
