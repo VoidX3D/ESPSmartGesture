@@ -19,7 +19,10 @@ class Engine:
         self.actions = actions
         self.held, self.seen_at, self.since = set(), {}, {}
         self.touch = self.armed = None
-        self.last_snap, self.closed, self.count, self.pinched = -9, False, 0, -9
+        self.last_snap = -9
+        self.pinch_hot = self.pinch_open = self.pinch_count = 0
+        self.pinching = False
+        self.pinch_seen = self.pinch_released = -9
         self.streak = {}
 
     def update(self, p, name, probs, now):
@@ -51,20 +54,38 @@ class Engine:
                 self.streak.get("snap", 0) + 1 if probs.get("snap", 0) > 0.92 else 0
             )
             if (hit or self.streak["snap"] == 2) and now - self.last_snap > 0.8:
-                self.last_snap, self.count = now, 0
+                self.last_snap, self.pinch_count = now, 0
                 events.append("snap")
-            # pinch
-            if not self.closed and index < 0.32 and gap - index > 0.12 and not sure_not:
-                self.closed = True
-            elif self.closed and index > 0.46:
-                self.closed, self.pinched = False, now
-                self.count += 1
-                if "pinch2" not in self.actions:
-                    events.append("pinch1")
-                    self.count = 0
-                elif self.count >= 2:
-                    events.append("pinch2")
-                    self.count = 0
+            # pinch: thumb and index tips close while the index stays out of the palm
+            pinch_shape = (
+                not sure_not
+                and index < 0.28
+                and gap > 0.42
+                and gap - index > 0.18
+                and math.dist(p[8], p[0]) / size > 1.0
+            )
+            if self.pinching:
+                self.pinch_hot = 0
+                self.pinch_open = self.pinch_open + 1 if index > 0.46 else 0
+                self.pinch_seen = now
+                if self.pinch_open >= 2:
+                    self.pinching, self.pinch_open = False, 0
+                    self.pinch_released = now
+            elif pinch_shape:
+                self.pinch_open = 0
+                self.pinch_hot += 1
+                if self.pinch_hot >= 2:
+                    self.pinching, self.pinch_hot = True, 0
+                    self.pinch_seen = now
+                    if "pinch2" not in self.actions:
+                        events.append("pinch1")
+                    else:
+                        self.pinch_count += 1
+                        if self.pinch_count >= 2:
+                            events.append("pinch2")
+                            self.pinch_count = 0
+            else:
+                self.pinch_hot = self.pinch_open = 0
             # held poses
             if peace(p) and not sure_not:
                 poses.add("peace")
@@ -77,12 +98,20 @@ class Engine:
             }
         else:
             self.touch = None
-            self.closed = False
+            self.pinch_hot = self.pinch_open = 0
+            if self.pinching and now - self.pinch_seen > 0.25:
+                self.pinching = False
+                self.pinch_released = now
             if self.armed is not None and now - self.armed > 0.35:
                 self.armed = None
-        if self.count and not self.closed and now - self.pinched > 0.6:
+        if (
+            "pinch2" in self.actions
+            and self.pinch_count == 1
+            and not self.pinching
+            and now - self.pinch_released > 0.6
+        ):
             events.append("pinch1")
-            self.count = 0
+            self.pinch_count = 0
         for n in poses:
             self.seen_at[n] = now
             self.since.setdefault(n, now)
