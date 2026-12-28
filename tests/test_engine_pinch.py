@@ -95,6 +95,25 @@ class PinchTests(unittest.TestCase):
         fired = [out for _, out in events if out]
         self.assertEqual(fired, [["pinch1"]])
 
+    def test_noisy_far_pinch_is_detected(self):
+        # Smaller/farther hands give noisier landmarks: allow slightly looser
+        # contact measurements, still requiring a stable two-frame pinch.
+        far_pinch = hand(index=0.31, gap=0.52, d80=1.03, land=1.0)
+        frames = [OPEN, OPEN, far_pinch, far_pinch, far_pinch, OPEN, OPEN]
+        _, events = self.feed(frames)
+        fired = [(i, out) for i, (_, out) in enumerate(events) if out]
+        self.assertEqual(fired, [(3, ["pinch1"])])
+
+    def test_curved_open_palm_at_distance_never_triggers_pinch(self):
+        curved_open = hand(index=0.40, gap=0.80, d80=1.50, land=1.2)
+        _, events = self.feed([OPEN, OPEN] + [curved_open] * 30 + [OPEN, OPEN])
+        self.assertEqual([e for _, out in events for e in out], [])
+
+    def test_loose_fist_is_not_a_pinch(self):
+        loose_fist = hand(index=0.20, gap=0.45, d80=0.94, land=0.4)
+        _, events = self.feed([OPEN, OPEN] + [loose_fist] * 30 + [OPEN, OPEN])
+        self.assertEqual([e for _, out in events for e in out], [])
+
 
 if __name__ == "__main__":
     unittest.main()

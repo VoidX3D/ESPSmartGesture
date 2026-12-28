@@ -57,12 +57,13 @@ class Engine:
                 self.last_snap, self.pinch_count = now, 0
                 events.append("snap")
             # pinch: thumb and index tips close while the index stays out of the palm
+            # (small tolerances help smaller/farther hands; still needs 2 frames)
             pinch_shape = (
                 not sure_not
-                and index < 0.28
+                and index < 0.34
                 and gap > 0.42
-                and gap - index > 0.18
-                and math.dist(p[8], p[0]) / size > 1.0
+                and gap - index > 0.16
+                and math.dist(p[8], p[0]) / size > 0.95
             )
             if self.pinching:
                 self.pinch_hot = 0
