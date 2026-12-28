@@ -48,5 +48,10 @@ feature window (`t`, `f`) used by the trainer. Train from these files plus your 
 (15+ `other` and 15+ of each gesture are needed). Delete a file if you want to clear
 bad examples.
 
+**Run logs:** each launch of the main app writes a new plain-text log in
+`data/log/run_001.log`, `data/log/run_002.log`, and so on. It records the banner,
+status lines, and every gesture event with its timestamp, for example
+`21:37:19  ▸ SNAP  >  TOGGLE LED`. One file is kept per run.
+
 **Reusing it as a base:** share data/manual.jsonl files and run `python3 train.py --files a.jsonl b.jsonl`.
 The result is models/custom.npz. This is a small classifier on top of MediaPipe's pretrained hand model.

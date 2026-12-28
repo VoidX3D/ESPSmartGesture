@@ -35,6 +35,7 @@ def main():
     ap.add_argument("--camera", type=int, default=0)
     ap.add_argument("--mic", action="store_true", help="snaps also need the sound")
     args = ap.parse_args()
+    cli.start_log(Path(__file__).resolve().parent / "data" / "log")
     cli.banner()
     manual = B.load_rows([B.DATA])
     if (
@@ -165,6 +166,7 @@ def main():
         if mic:
             mic.close()
         cv2.destroyAllWindows()
+        cli.close_log()
 
 
 if __name__ == "__main__":
